@@ -644,11 +644,12 @@
             const partyName = textEl.text();
             if (!partyName) return;
             const full = window.getParty(partyName, country);
-            if (full && full.twitter) {
+            const logo = window.partyLogo(full);
+            if (logo) {
               textEl.style("display", "none");
               d3.select(this)
                 .append("svg:image")
-                .attr("href", "https://pics.mepwatch.eu/parties/" + full.twitter.toLowerCase() + ".jpg")
+                .attr("href", logo)
                 .attr("width", 24).attr("height", 24)
                 .attr("x", -12).attr("y", 2);
             } else {
@@ -1689,10 +1690,10 @@
             function (d) {
               var full = getParty(d.party, d.country);
               var label = (full && full.acronym) || d.party;
-              return full && full.twitter
-                ? "<img class='logo' crossorigin='anonymous' src='https://pics.mepwatch.eu/parties/" +
-                    full.twitter.toLowerCase() +
-                    ".jpg' title='" +
+              return partyLogo(full)
+                ? "<img class='logo' crossorigin='anonymous' src='" +
+                    partyLogo(full) +
+                    "' title='" +
                     full.party +
                     "' height='20'> " +
                     label

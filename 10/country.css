@@ -212,7 +212,10 @@ box-shadow:
 
 .party .logo {
 height:30px;
-border-radius: 15px;
+/* a wordmark from Commons is wide: 30px would make it unreadable */
+max-width:60px;
+object-fit:contain;
+border-radius:15px;
 }
 
 .party img,

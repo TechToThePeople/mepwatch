@@ -17,6 +17,19 @@ const getParty = (name, country) => {
 };
 window.getParty = getParty;
 
+// The party logo: the file parties.csv points at (Wikidata P154 on Commons),
+// else the older twitter-avatar mirror. Empty when we have neither.
+const partyLogo = (p) =>
+  (p &&
+    (p.picture ||
+      (p.twitter
+        ? "https://pics.mepwatch.eu/parties/" +
+          p.twitter.toLowerCase() +
+          ".jpg"
+        : ""))) ||
+  "";
+window.partyLogo = partyLogo;
+
 let voteid = urlParam("v");
 //const results = "for,against,abstention,no show,excused,attended".split(",");
 const results = "for,against,abstention,attended,no show,excused".split(",");
@@ -329,11 +342,22 @@ function dl_details(callback) {
       //    callback(null);
     });
 }
+// A vote with outcome LAPSED was never put to the ballot (the amendment was
+// superseded or the text fell first), WITHDRAWN means the group pulled its
+// request. There is no result, no per-MEP record and no time: method is null now.
+function notHeld(meta) {
+  return !!meta && /^(LAPSED|WITHDRAWN)$/i.test(meta.outcome || "");
+}
+
 function dl_votes(callback) {
   // Hand/electronic/secret votes have no per-MEP record; the card json is the
   // only source of the vote type, so wait for it instead of fetching a csv that
   // does not exist.
   (cardPromise || Promise.resolve(null)).then(function (meta) {
+    if (notHeld(meta)) {
+      votes = [];
+      return callback(null);
+    }
     if (meta && meta.method && meta.method !== "RCV") {
       votes = [];
       console.log("not a roll-call vote (" + meta.method + "), no per-MEP data");
@@ -381,7 +405,10 @@ function renderVotedText() {
   if (!config.part_text) return;
   var ordinals = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
   var heading;
-  if (config.part_kind === "summary") heading = ""; // the summary needs no title
+  // a model-written text (a report summary, or a summarised amendment) has no
+  // title of its own: the vote name in h2 already says what it is
+  if (config.part_kind === "summary" || config.part_source === "summary")
+    heading = "";
   else
     heading =
       (config.section || "the text") +
@@ -395,8 +422,8 @@ function renderVotedText() {
   }
 
   var body;
-  if (config.part_kind === "summary") {
-    // a paragraph, then bullet points
+  if (config.part_kind === "summary" || config.part_source === "summary") {
+    // a paragraph, then bullet points (light markdown, not a verbatim quote)
     body = config.part_text
       .split(/\n/)
       .map(function (line) {
@@ -449,6 +476,19 @@ function renderVotedText() {
 }
 
 function renderExplanation() {
+  if (notHeld(config)) {
+    var why =
+      String(config.outcome).toUpperCase() === "WITHDRAWN"
+        ? "its authors withdrew it before the vote"
+        : "it lapsed before the vote — usually because a later or identical amendment was adopted first, or because the text it amends was rejected";
+    d3.select("#explanation").html(
+      "<h4>The vote was not held</h4><p>This vote is recorded, but never took " +
+        "place: " +
+        why +
+        ". There is therefore no result and no per-MEP data.</p>"
+    );
+    return;
+  }
   const method = config.method;
   if (!method || method === "RCV") return;
   const text = explanations[method] || explanations.default || "";
@@ -492,11 +532,14 @@ function dl_meps(callback) {
 }
 
 function dl_parties(callback) {
-  d3.csv(dataUrl("data/parties.csv"), function (d) {
+  const p = d3.csv(dataUrl("data/parties.csv"), function (d) {
     return d;
-  }).then(function (d) {
-    callback(null, d);
   });
+  if (callback)
+    p.then(function (d) {
+      callback(null, d);
+    });
+  return p;
 }
 
 

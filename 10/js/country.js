@@ -1090,10 +1090,10 @@ function drawGrid(dom) {
           "<div class='party h" +
           eugroup +
           "'>" +
-          (full.picture &&
-            "<img class='logo' crossorigin='anonymous' src='https://pics.mepwatch.eu/parties/" +
-              full.twitter?.toLowerCase() +
-              ".jpg' title='" +
+          (partyLogo(full) &&
+            "<img class='logo' crossorigin='anonymous' src='" +
+              partyLogo(full) +
+              "' title='" +
               full.party +
               "' />") +
           "<span class='text'>" +
