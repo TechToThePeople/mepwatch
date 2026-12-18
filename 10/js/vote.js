@@ -17,6 +17,19 @@ const getParty = (name, country) => {
 };
 window.getParty = getParty;
 
+// The party logo: the file parties.csv points at (Wikidata P154 on Commons),
+// else the older twitter-avatar mirror. Empty when we have neither.
+const partyLogo = (p) =>
+  (p &&
+    (p.picture ||
+      (p.twitter
+        ? "https://pics.mepwatch.eu/parties/" +
+          p.twitter.toLowerCase() +
+          ".jpg"
+        : ""))) ||
+  "";
+window.partyLogo = partyLogo;
+
 let voteid = urlParam("v");
 //const results = "for,against,abstention,no show,excused,attended".split(",");
 const results = "for,against,abstention,attended,no show,excused".split(",");
@@ -392,7 +405,10 @@ function renderVotedText() {
   if (!config.part_text) return;
   var ordinals = ["", "first", "second", "third", "fourth", "fifth", "sixth"];
   var heading;
-  if (config.part_kind === "summary") heading = ""; // the summary needs no title
+  // a model-written text (a report summary, or a summarised amendment) has no
+  // title of its own: the vote name in h2 already says what it is
+  if (config.part_kind === "summary" || config.part_source === "summary")
+    heading = "";
   else
     heading =
       (config.section || "the text") +
@@ -406,8 +422,8 @@ function renderVotedText() {
   }
 
   var body;
-  if (config.part_kind === "summary") {
-    // a paragraph, then bullet points
+  if (config.part_kind === "summary" || config.part_source === "summary") {
+    // a paragraph, then bullet points (light markdown, not a verbatim quote)
     body = config.part_text
       .split(/\n/)
       .map(function (line) {
@@ -516,11 +532,14 @@ function dl_meps(callback) {
 }
 
 function dl_parties(callback) {
-  d3.csv(dataUrl("data/parties.csv"), function (d) {
+  const p = d3.csv(dataUrl("data/parties.csv"), function (d) {
     return d;
-  }).then(function (d) {
-    callback(null, d);
   });
+  if (callback)
+    p.then(function (d) {
+      callback(null, d);
+    });
+  return p;
 }
 
 
